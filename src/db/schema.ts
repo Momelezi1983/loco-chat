@@ -1,0 +1,48 @@
+import { sql } from "drizzle-orm";
+import {
+  boolean, check, doublePrecision, integer,
+  pgTable, primaryKey, text, timestamp, uuid,
+} from "drizzle-orm/pg-core";
+
+export const users = pgTable("users", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  email: text("email").notNull().unique(),
+  emailVerified: timestamp("email_verified", { withTimezone: true }),
+  passwordHash: text("password_hash"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const profiles = pgTable("profiles", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: uuid("user_id").notNull().unique()
+    .references(() => users.id, { onDelete: "cascade" }),
+  username: text("username").notNull().unique(),
+  displayName: text("display_name").notNull(),
+  bio: text("bio"),
+  avatarUrl: text("avatar_url"),
+  country: text("country"),
+  province: text("province"),
+  city: text("city"),
+  area: text("area"),
+  latitude: doublePrecision("latitude"),
+  longitude: doublePrecision("longitude"),
+  discoverable: boolean("discoverable").default(true).notNull(),
+  discoveryRadiusKm: integer("discovery_radius_km").default(20).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const follows = pgTable(
+  "follows",
+  {
+    followerId: uuid("follower_id").notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    followeeId: uuid("followee_id").notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.followerId, t.followeeId] }),
+    check("no_self_follow", sql`${t.followerId} <> ${t.followeeId}`),
+  ],
+);
