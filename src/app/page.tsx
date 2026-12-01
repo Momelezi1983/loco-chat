@@ -27,7 +27,7 @@ export default async function Home() {
         Your local ecosystem: people, jobs, stores and events near you.
       </p>
       {name ? (
-        <><p className="font-medium">Welcome, {name}</p><SignOutButton /></>
+        <><p className="font-medium">Welcome, {name}</p><Link href="/discover" className="rounded bg-black px-5 py-3 font-medium text-white dark:bg-white dark:text-black">Discover people</Link><SignOutButton /></>
       ) : (
         <div className="flex gap-3">
           <Link href="/signup" className="rounded bg-black px-5 py-3 font-medium text-white dark:bg-white dark:text-black">Join</Link>
