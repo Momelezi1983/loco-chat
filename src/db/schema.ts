@@ -46,3 +46,14 @@ export const follows = pgTable(
     check("no_self_follow", sql`${t.followerId} <> ${t.followeeId}`),
   ],
 );
+
+export const posts = pgTable("posts", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: uuid("user_id").notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  body: text("body"),
+  mediaUrl: text("media_url"),
+  mediaType: text("media_type"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  deletedAt: timestamp("deleted_at", { withTimezone: true }),
+});

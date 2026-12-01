@@ -8,6 +8,13 @@
       "when": 1796128727093,
       "tag": "0000_low_hercules",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796139737056,
+      "tag": "0001_daily_sheva_callister",
+      "breakpoints": true
     }
   ]
 }

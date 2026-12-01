@@ -1,39 +1,108 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { eq } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, or } from "drizzle-orm";
 import { auth } from "@/auth";
-import SignOutButton from "./SignOutButton";
 import { db } from "@/db";
-import { profiles } from "@/db/schema";
+import { follows, posts, profiles } from "@/db/schema";
+import SignOutButton from "./SignOutButton";
+import { createPost, deletePost } from "./actions";
 
 export default async function Home() {
   const session = await auth();
-  let name: string | null = null;
+  const me = session?.user?.id;
 
-  if (session?.user?.id) {
-    const [profile] = await db
-      .select()
-      .from(profiles)
-      .where(eq(profiles.userId, session.user.id))
-      .limit(1);
-    if (!profile) redirect("/profile/create");
-    name = profile.displayName;
-  }
-
-  return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-4 p-8 text-center">
-      <h1 className="text-4xl font-bold">Loco Chat</h1>
-      <p className="max-w-sm text-zinc-600 dark:text-zinc-400">
-        Your local ecosystem: people, jobs, stores and events near you.
-      </p>
-      {name ? (
-        <><p className="font-medium">Welcome, {name}</p><Link href="/discover" className="rounded bg-black px-5 py-3 font-medium text-white dark:bg-white dark:text-black">Discover people</Link><SignOutButton /></>
-      ) : (
+  if (!me) {
+    return (
+      <main className="flex min-h-screen flex-col items-center justify-center gap-4 p-8 text-center">
+        <h1 className="text-4xl font-bold">Loco Chat</h1>
+        <p className="max-w-sm text-zinc-600 dark:text-zinc-400">
+          Your local ecosystem: people, jobs, stores and events near you.
+        </p>
         <div className="flex gap-3">
           <Link href="/signup" className="rounded bg-black px-5 py-3 font-medium text-white dark:bg-white dark:text-black">Join</Link>
           <Link href="/login" className="rounded border px-5 py-3 font-medium">Log in</Link>
         </div>
+      </main>
+    );
+  }
+
+  const [mine] = await db.select().from(profiles).where(eq(profiles.userId, me)).limit(1);
+  if (!mine) redirect("/profile/create");
+
+  const followed = db.select({ id: follows.followeeId }).from(follows).where(eq(follows.followerId, me));
+
+  const feed = await db
+    .select({
+      id: posts.id,
+      userId: posts.userId,
+      body: posts.body,
+      createdAt: posts.createdAt,
+      displayName: profiles.displayName,
+      username: profiles.username,
+      city: profiles.city,
+    })
+    .from(posts)
+    .innerJoin(profiles, eq(profiles.userId, posts.userId))
+    .where(
+      and(
+        isNull(posts.deletedAt),
+        or(
+          eq(posts.userId, me),
+          inArray(posts.userId, followed),
+          and(eq(profiles.discoverable, true), eq(profiles.province, mine.province ?? "")),
+        ),
+      ),
+    )
+    .orderBy(desc(posts.createdAt))
+    .limit(50);
+
+  return (
+    <main className="mx-auto flex min-h-screen max-w-md flex-col gap-4 p-6">
+      <header className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold">Loco Chat</h1>
+        <div className="flex items-center gap-2">
+          <Link href="/discover" className="rounded bg-black px-4 py-2 text-sm font-medium text-white dark:bg-white dark:text-black">Discover</Link>
+          <SignOutButton />
+        </div>
+      </header>
+
+      <form action={createPost} className="flex flex-col gap-2">
+        <textarea
+          name="body"
+          required
+          maxLength={500}
+          rows={3}
+          placeholder={`What's happening around ${mine.city ?? "you"}?`}
+          className="rounded border p-3"
+        />
+        <button className="self-end rounded bg-black px-5 py-2 font-medium text-white dark:bg-white dark:text-black">Post</button>
+      </form>
+
+      {feed.length === 0 && (
+        <p className="rounded border p-4 text-sm">No posts yet. Write the first one, or follow people in Discover.</p>
       )}
+
+      <ul className="flex flex-col gap-3">
+        {feed.map((p) => (
+          <li key={p.id} className="rounded border p-4">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="font-semibold">{p.displayName} <span className="font-normal text-zinc-500">@{p.username}</span></p>
+                <p className="text-xs text-zinc-500">
+                  {[p.city, p.createdAt.toLocaleString("en-ZA", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })].filter(Boolean).join(" · ")}
+                </p>
+              </div>
+              {p.userId === me && (
+                <form action={deletePost}>
+                  <input type="hidden" name="postId" value={p.id} />
+                  <button className="text-xs text-red-600 underline">Delete</button>
+                </form>
+              )}
+            </div>
+            <p className="mt-2 whitespace-pre-wrap">{p.body}</p>
+          </li>
+        ))}
+      </ul>
     </main>
   );
 }
