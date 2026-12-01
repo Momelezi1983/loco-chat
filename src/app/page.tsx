@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { auth } from "@/auth";
+import SignOutButton from "./SignOutButton";
 import { db } from "@/db";
 import { profiles } from "@/db/schema";
 
@@ -26,7 +27,7 @@ export default async function Home() {
         Your local ecosystem: people, jobs, stores and events near you.
       </p>
       {name ? (
-        <p className="font-medium">Welcome, {name}</p>
+        <><p className="font-medium">Welcome, {name}</p><SignOutButton /></>
       ) : (
         <div className="flex gap-3">
           <Link href="/signup" className="rounded bg-black px-5 py-3 font-medium text-white dark:bg-white dark:text-black">Join</Link>
