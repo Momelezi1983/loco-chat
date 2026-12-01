@@ -5,6 +5,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { signIn } from "@/auth";
+import { rateLimit, clientIp } from "@/lib/rate-limit";
 
 const schema = z
   .object({
@@ -21,6 +22,7 @@ const schema = z
   });
 
 export async function signup(_prev: string | null, formData: FormData) {
+  if (!(await rateLimit(`signup:${await clientIp()}`, 5, 3600))) return "Too many sign-ups from this network. Try again later.";
   const parsed = schema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return parsed.error.issues[0].message;
 
