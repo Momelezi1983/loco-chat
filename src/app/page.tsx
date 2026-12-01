@@ -5,7 +5,8 @@ import { auth } from "@/auth";
 import { db } from "@/db";
 import { follows, posts, profiles } from "@/db/schema";
 import SignOutButton from "./SignOutButton";
-import { createPost, deletePost } from "./actions";
+import { deletePost } from "./actions";
+import ComposeForm from "./ComposeForm";
 
 export default async function Home() {
   const session = await auth();
@@ -36,6 +37,7 @@ export default async function Home() {
       id: posts.id,
       userId: posts.userId,
       body: posts.body,
+      mediaUrl: posts.mediaUrl,
       createdAt: posts.createdAt,
       displayName: profiles.displayName,
       username: profiles.username,
@@ -66,17 +68,7 @@ export default async function Home() {
         </div>
       </header>
 
-      <form action={createPost} className="flex flex-col gap-2">
-        <textarea
-          name="body"
-          required
-          maxLength={500}
-          rows={3}
-          placeholder={`What's happening around ${mine.city ?? "you"}?`}
-          className="rounded border p-3"
-        />
-        <button className="self-end rounded bg-black px-5 py-2 font-medium text-white dark:bg-white dark:text-black">Post</button>
-      </form>
+      <ComposeForm city={mine.city ?? "you"} />
 
       {feed.length === 0 && (
         <p className="rounded border p-4 text-sm">No posts yet. Write the first one, or follow people in Discover.</p>
@@ -99,7 +91,11 @@ export default async function Home() {
                 </form>
               )}
             </div>
-            <p className="mt-2 whitespace-pre-wrap">{p.body}</p>
+            {p.body && <p className="mt-2 whitespace-pre-wrap">{p.body}</p>}
+            {p.mediaUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={p.mediaUrl} alt="" loading="lazy" className="mt-2 max-h-96 w-full rounded object-cover" />
+            )}
           </li>
         ))}
       </ul>
