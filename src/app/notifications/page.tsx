@@ -51,7 +51,7 @@ export default async function NotificationsPage() {
       <ul className="flex flex-col gap-2">
         {items.map((n) => (
           <li key={n.id} className={`rounded border p-3 text-sm ${n.readAt ? "" : "border-black dark:border-white"}`}>
-            <Link href={n.postId ? `/post/${n.postId}` : "/discover"}>
+            <Link href={n.postId ? `/post/${n.postId}` : `/u/${n.username}`}>
               <span className="font-semibold">{n.displayName}</span> <span className="text-zinc-500">@{n.username}</span>{" "}
               {TEXT[n.type] ?? "interacted with you"}
               <span className="mt-1 block text-xs text-zinc-500">

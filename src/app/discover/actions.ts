@@ -40,4 +40,5 @@ export async function toggleFollow(formData: FormData): Promise<void> {
   }
 
   revalidatePath("/discover");
+  revalidatePath("/u/[username]", "page");
 }

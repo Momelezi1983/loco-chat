@@ -61,7 +61,7 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
       <Link href="/" className="text-sm underline">Back to feed</Link>
 
       <article className="rounded border p-4">
-        <p className="font-semibold">{post.displayName} <span className="font-normal text-zinc-500">@{post.username}</span></p>
+        <p className="font-semibold"><Link href={`/u/${post.username}`}>{post.displayName} <span className="font-normal text-zinc-500">@{post.username}</span></Link></p>
         <p className="text-xs text-zinc-500">{post.city}</p>
         {post.body && <p className="mt-2 whitespace-pre-wrap">{post.body}</p>}
         {post.mediaUrl && (
@@ -76,7 +76,7 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
         {thread.map((c) => (
           <li key={c.id} className="rounded border p-3">
             <div className="flex items-start justify-between gap-2">
-              <p className="text-sm font-semibold">{c.displayName} <span className="font-normal text-zinc-500">@{c.username}</span></p>
+              <p className="text-sm font-semibold"><Link href={`/u/${c.username}`}>{c.displayName} <span className="font-normal text-zinc-500">@{c.username}</span></Link></p>
               {(c.userId === me || post.userId === me) && (
                 <form action={deleteComment}>
                   <input type="hidden" name="commentId" value={c.id} />

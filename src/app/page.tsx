@@ -71,6 +71,7 @@ export default async function Home() {
       <header className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">Loco Chat</h1>
         <div className="flex flex-wrap items-center justify-end gap-2">
+          <Link href={`/u/${mine.username}`} className="rounded border px-4 py-2 text-sm font-medium">Profile</Link>
           <Link href="/notifications" className="rounded border px-4 py-2 text-sm font-medium">🔔 {unread}</Link>
           <Link href="/discover" className="rounded bg-black px-4 py-2 text-sm font-medium text-white dark:bg-white dark:text-black">Discover</Link>
           <Link href="/settings" className="rounded border px-4 py-2 text-sm font-medium">Settings</Link><SignOutButton />
@@ -88,7 +89,7 @@ export default async function Home() {
           <li key={p.id} className="rounded border p-4">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="font-semibold">{p.displayName} <span className="font-normal text-zinc-500">@{p.username}</span></p>
+                <p className="font-semibold"><Link href={`/u/${p.username}`}>{p.displayName} <span className="font-normal text-zinc-500">@{p.username}</span></Link></p>
                 <p className="text-xs text-zinc-500">
                   {[p.city, p.createdAt.toLocaleString("en-ZA", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })].filter(Boolean).join(" · ")}
                 </p>

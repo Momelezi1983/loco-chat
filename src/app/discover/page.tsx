@@ -51,7 +51,7 @@ export default async function DiscoverPage() {
         {people.map((p) => (
           <li key={p.userId} className="flex items-start justify-between gap-3 rounded border p-4">
             <div>
-              <p className="font-semibold">{p.displayName}</p>
+              <p className="font-semibold"><Link href={`/u/${p.username}`} className="underline">{p.displayName}</Link></p>
               <p className="text-sm text-zinc-500">@{p.username}</p>
               <p className="text-sm">
                 {[p.area, p.city].filter(Boolean).join(", ")}
