@@ -8,7 +8,8 @@ import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { auth } from "@/auth";
 import { db } from "@/db";
-import { posts } from "@/db/schema";
+import { postLikes, posts } from "@/db/schema";
+import { rateLimit } from "@/lib/rate-limit";
 
 const MAX_BYTES = 4 * 1024 * 1024;
 
@@ -75,5 +76,31 @@ export async function deletePost(formData: FormData): Promise<void> {
     .update(posts)
     .set({ deletedAt: new Date() })
     .where(and(eq(posts.id, id.data), eq(posts.userId, me), isNull(posts.deletedAt)));
+  revalidatePath("/");
+}
+
+export async function toggleLike(formData: FormData): Promise<void> {
+  const session = await auth();
+  const me = session?.user?.id;
+  if (!me) redirect("/login");
+  if (!(await rateLimit(`like:${me}`, 60, 60))) return;
+
+  const id = z.string().uuid().safeParse(formData.get("postId"));
+  if (!id.success) return;
+
+  const [post] = await db
+    .select({ id: posts.id })
+    .from(posts)
+    .where(and(eq(posts.id, id.data), isNull(posts.deletedAt)))
+    .limit(1);
+  if (!post) return;
+
+  const removed = await db
+    .delete(postLikes)
+    .where(and(eq(postLikes.postId, id.data), eq(postLikes.userId, me)))
+    .returning({ id: postLikes.postId });
+  if (removed.length === 0) {
+    await db.insert(postLikes).values({ postId: id.data, userId: me }).onConflictDoNothing();
+  }
   revalidatePath("/");
 }

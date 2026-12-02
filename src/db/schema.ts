@@ -63,3 +63,15 @@ export const rateLimits = pgTable("rate_limits", {
   count: integer("count").notNull().default(0),
   resetAt: timestamp("reset_at", { withTimezone: true }).notNull(),
 });
+
+export const postLikes = pgTable(
+  "post_likes",
+  {
+    postId: uuid("post_id").notNull()
+      .references(() => posts.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.postId, t.userId] })],
+);
