@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { auth } from "@/auth";
 import { db } from "@/db";
-import { follows, postLikes, posts, profiles } from "@/db/schema";
+import { comments, follows, postLikes, posts, profiles } from "@/db/schema";
 import SignOutButton from "./SignOutButton";
 import { deletePost, toggleLike } from "./actions";
 import ComposeForm from "./ComposeForm";
@@ -38,6 +38,7 @@ export default async function Home() {
       userId: posts.userId,
       body: posts.body,
       mediaUrl: posts.mediaUrl,
+      commentCount: sql<number>`(select count(*)::int from ${comments} where ${comments.postId} = ${posts.id} and ${comments.deletedAt} is null)`,
       likeCount: sql<number>`(select count(*)::int from ${postLikes} where ${postLikes.postId} = ${posts.id})`,
       likedByMe: sql<boolean>`exists(select 1 from ${postLikes} where ${postLikes.postId} = ${posts.id} and ${postLikes.userId} = ${me})`,
       createdAt: posts.createdAt,
@@ -98,12 +99,15 @@ export default async function Home() {
               // eslint-disable-next-line @next/next/no-img-element
               <img src={p.mediaUrl} alt="" loading="lazy" className="mt-2 max-h-96 w-full rounded object-cover" />
             )}
-            <form action={toggleLike} className="mt-3">
+            <div className="mt-3 flex items-center gap-4">
+            <form action={toggleLike}>
               <input type="hidden" name="postId" value={p.id} />
               <button className={p.likedByMe ? "text-sm font-medium text-red-600" : "text-sm text-zinc-500"}>
                 {p.likedByMe ? "♥" : "♡"} {p.likeCount}
               </button>
             </form>
+            <Link href={`/post/${p.id}`} className="text-sm text-zinc-500">💬 {p.commentCount}</Link>
+            </div>
           </li>
         ))}
       </ul>
