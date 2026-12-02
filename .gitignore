@@ -40,3 +40,10 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 .neon
+
+# AI agent skill files
+.agents/
+.claude/
+.cursor/
+.devin/
+skills-lock.json
