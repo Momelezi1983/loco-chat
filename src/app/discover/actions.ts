@@ -7,6 +7,7 @@ import { z } from "zod";
 import { auth } from "@/auth";
 import { db } from "@/db";
 import { follows, profiles } from "@/db/schema";
+import { notify } from "@/lib/notify";
 
 const schema = z.object({
   targetId: z.string().uuid(),
@@ -31,6 +32,7 @@ export async function toggleFollow(formData: FormData): Promise<void> {
       .limit(1);
     if (!target) return;
     await db.insert(follows).values({ followerId: me, followeeId: targetId }).onConflictDoNothing();
+    await notify(targetId, me, "follow");
   } else {
     await db
       .delete(follows)

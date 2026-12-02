@@ -10,6 +10,7 @@ import { auth } from "@/auth";
 import { db } from "@/db";
 import { postLikes, posts } from "@/db/schema";
 import { rateLimit } from "@/lib/rate-limit";
+import { notify } from "@/lib/notify";
 
 const MAX_BYTES = 4 * 1024 * 1024;
 
@@ -89,7 +90,7 @@ export async function toggleLike(formData: FormData): Promise<void> {
   if (!id.success) return;
 
   const [post] = await db
-    .select({ id: posts.id })
+    .select({ id: posts.id, userId: posts.userId })
     .from(posts)
     .where(and(eq(posts.id, id.data), isNull(posts.deletedAt)))
     .limit(1);
@@ -101,6 +102,7 @@ export async function toggleLike(formData: FormData): Promise<void> {
     .returning({ id: postLikes.postId });
   if (removed.length === 0) {
     await db.insert(postLikes).values({ postId: id.data, userId: me }).onConflictDoNothing();
+    await notify(post.userId, me, "like", post.id);
   }
   revalidatePath("/");
 }

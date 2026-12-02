@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { auth } from "@/auth";
 import { db } from "@/db";
-import { comments, follows, postLikes, posts, profiles } from "@/db/schema";
+import { comments, follows, notifications, postLikes, posts, profiles } from "@/db/schema";
 import SignOutButton from "./SignOutButton";
 import { deletePost, toggleLike } from "./actions";
 import ComposeForm from "./ComposeForm";
@@ -29,6 +29,11 @@ export default async function Home() {
 
   const [mine] = await db.select().from(profiles).where(eq(profiles.userId, me)).limit(1);
   if (!mine) redirect("/profile/create");
+
+  const [{ unread }] = await db
+    .select({ unread: sql<number>`count(*)::int` })
+    .from(notifications)
+    .where(and(eq(notifications.userId, me), isNull(notifications.readAt)));
 
   const followed = db.select({ id: follows.followeeId }).from(follows).where(eq(follows.followerId, me));
 
@@ -65,7 +70,8 @@ export default async function Home() {
     <main className="mx-auto flex min-h-screen max-w-md flex-col gap-4 p-6">
       <header className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">Loco Chat</h1>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Link href="/notifications" className="rounded border px-4 py-2 text-sm font-medium">🔔 {unread}</Link>
           <Link href="/discover" className="rounded bg-black px-4 py-2 text-sm font-medium text-white dark:bg-white dark:text-black">Discover</Link>
           <Link href="/settings" className="rounded border px-4 py-2 text-sm font-medium">Settings</Link><SignOutButton />
         </div>

@@ -8,6 +8,7 @@ import { auth } from "@/auth";
 import { db } from "@/db";
 import { comments, posts } from "@/db/schema";
 import { rateLimit } from "@/lib/rate-limit";
+import { notify } from "@/lib/notify";
 
 const schema = z.object({
   postId: z.string().uuid(),
@@ -25,13 +26,14 @@ export async function addComment(_prev: string | null, formData: FormData): Prom
   if (!parsed.success) return parsed.error.issues[0].message;
 
   const [post] = await db
-    .select({ id: posts.id })
+    .select({ id: posts.id, userId: posts.userId })
     .from(posts)
     .where(and(eq(posts.id, parsed.data.postId), isNull(posts.deletedAt)))
     .limit(1);
   if (!post) return "This post no longer exists.";
 
   await db.insert(comments).values({ postId: post.id, userId: me, body: parsed.data.body });
+  await notify(post.userId, me, "comment", post.id);
   revalidatePath(`/post/${post.id}`);
   revalidatePath("/");
   return null;
