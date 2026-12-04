@@ -1,5 +1,6 @@
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
+import Google from "next-auth/providers/google";
 import bcrypt from "bcryptjs";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
@@ -15,6 +16,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   session: { strategy: "jwt" },
   pages: { signIn: "/login" },
   providers: [
+    Google,
     Credentials({
       async authorize(raw) {
         const parsed = loginSchema.safeParse(raw);
@@ -32,8 +34,34 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     }),
   ],
   callbacks: {
-    jwt({ token, user }) {
-      if (user) token.sub = user.id;
+    async signIn({ account, profile }) {
+      if (account?.provider !== "google") return true;
+      if (!profile?.email || profile.email_verified !== true) return false;
+      const email = profile.email.toLowerCase();
+
+      const [existing] = await db.select().from(users).where(eq(users.email, email)).limit(1);
+      if (!existing) {
+        await db.insert(users).values({ email, emailVerified: new Date() });
+      } else if (!existing.emailVerified) {
+        // Whoever registered first never proved they own this address: drop that password.
+        await db
+          .update(users)
+          .set({ emailVerified: new Date(), passwordHash: null })
+          .where(eq(users.id, existing.id));
+      }
+      return true;
+    },
+    async jwt({ token, user, account }) {
+      if (account?.provider === "google" && user?.email) {
+        const [row] = await db
+          .select({ id: users.id })
+          .from(users)
+          .where(eq(users.email, user.email.toLowerCase()))
+          .limit(1);
+        if (row) token.sub = row.id;
+      } else if (user) {
+        token.sub = user.id;
+      }
       return token;
     },
     session({ session, token }) {

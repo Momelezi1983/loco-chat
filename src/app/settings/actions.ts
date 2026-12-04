@@ -19,7 +19,8 @@ export async function deleteAccount(_prev: string | null, formData: FormData): P
 
   const password = String(formData.get("password") ?? "");
   const [user] = await db.select().from(users).where(eq(users.id, me)).limit(1);
-  if (!user?.passwordHash || !(await bcrypt.compare(password, user.passwordHash))) {
+  if (!user) redirect("/login");
+  if (user.passwordHash && !(await bcrypt.compare(password, user.passwordHash))) {
     return "Incorrect password.";
   }
 

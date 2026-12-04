@@ -11,7 +11,7 @@ export default function DeleteForm() {
       <p className="text-sm">
         This permanently deletes your profile, posts, photos and follows. It cannot be undone.
       </p>
-      <input name="password" type="password" placeholder="Your password" required autoComplete="current-password" className="rounded border p-3" />
+      <input name="password" type="password" placeholder="Password (leave empty if you use Google)" autoComplete="current-password" className="rounded border p-3" />
       <input name="confirm" placeholder="Type DELETE to confirm" required autoCapitalize="characters" className="rounded border p-3" />
       {error && <p className="text-sm text-red-600">{error}</p>}
       <button disabled={pending} className="rounded bg-red-600 p-3 font-medium text-white disabled:opacity-50">

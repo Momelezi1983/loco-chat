@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import Link from "next/link";
 import { login } from "./actions";
+import GoogleButton from "../GoogleButton";
 
 export default function LoginPage() {
   const [error, action, pending] = useActionState(login, null);
@@ -17,6 +18,7 @@ export default function LoginPage() {
           {pending ? "Logging in..." : "Log in"}
         </button>
       </form>
+      <GoogleButton />
       <p className="text-sm"><Link href="/forgot-password" className="underline">Forgot password?</Link></p>
       <p className="text-sm">New here? <Link href="/signup" className="underline">Create an account</Link></p>
     </main>
