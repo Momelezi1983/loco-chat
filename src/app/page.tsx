@@ -3,10 +3,11 @@ import { redirect } from "next/navigation";
 import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { auth } from "@/auth";
 import { db } from "@/db";
-import { comments, follows, notifications, postLikes, posts, profiles } from "@/db/schema";
+import { comments, follows, notifications, postLikes, posts, profiles, users } from "@/db/schema";
 import SignOutButton from "./SignOutButton";
 import { deletePost, toggleLike } from "./actions";
 import ComposeForm from "./ComposeForm";
+import VerifyBanner from "./VerifyBanner";
 
 export default async function Home() {
   const session = await auth();
@@ -29,6 +30,12 @@ export default async function Home() {
 
   const [mine] = await db.select().from(profiles).where(eq(profiles.userId, me)).limit(1);
   if (!mine) redirect("/profile/create");
+
+  const [account] = await db
+    .select({ verified: users.emailVerified })
+    .from(users)
+    .where(eq(users.id, me))
+    .limit(1);
 
   const [{ unread }] = await db
     .select({ unread: sql<number>`count(*)::int` })
@@ -77,6 +84,8 @@ export default async function Home() {
           <Link href="/settings" className="rounded border px-4 py-2 text-sm font-medium">Settings</Link><SignOutButton />
         </div>
       </header>
+
+      {!account?.verified && <VerifyBanner />}
 
       <ComposeForm city={mine.city ?? "you"} />
 

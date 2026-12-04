@@ -17,6 +17,7 @@ export default function LoginPage() {
           {pending ? "Logging in..." : "Log in"}
         </button>
       </form>
+      <p className="text-sm"><Link href="/forgot-password" className="underline">Forgot password?</Link></p>
       <p className="text-sm">New here? <Link href="/signup" className="underline">Create an account</Link></p>
     </main>
   );

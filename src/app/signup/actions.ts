@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { db } from "@/db";
 import { users } from "@/db/schema";
+import { sendVerificationEmail } from "@/lib/tokens";
 import { signIn } from "@/auth";
 import { rateLimit, clientIp } from "@/lib/rate-limit";
 
@@ -30,7 +31,8 @@ export async function signup(_prev: string | null, formData: FormData) {
   const passwordHash = await bcrypt.hash(parsed.data.password, 12);
 
   try {
-    await db.insert(users).values({ email, passwordHash });
+    const [created] = await db.insert(users).values({ email, passwordHash }).returning({ id: users.id });
+    try { await sendVerificationEmail(created.id, email); } catch {}
   } catch (e) {
     const err = e as { code?: string; cause?: { code?: string } };
     if ((err.cause?.code ?? err.code) === "23505") {

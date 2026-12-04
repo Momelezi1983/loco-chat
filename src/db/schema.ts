@@ -105,3 +105,18 @@ export const notifications = pgTable(
     index("notifications_user_created").on(t.userId, t.createdAt),
   ],
 );
+
+export const emailTokens = pgTable(
+  "email_tokens",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id").notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    type: text("type").notNull(),
+    tokenHash: text("token_hash").notNull().unique(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("email_tokens_user").on(t.userId)],
+);
