@@ -80,6 +80,7 @@ export default async function Home() {
         <div className="flex flex-wrap items-center justify-end gap-2">
           <Link href={`/u/${mine.username}`} className="rounded border px-4 py-2 text-sm font-medium">Profile</Link>
           <Link href="/notifications" className="rounded border px-4 py-2 text-sm font-medium">🔔 {unread}</Link>
+          <Link href="/stores" className="rounded border px-4 py-2 text-sm font-medium">Stores</Link>
           <Link href="/discover" className="rounded bg-black px-4 py-2 text-sm font-medium text-white dark:bg-white dark:text-black">Discover</Link>
           <Link href="/settings" className="rounded border px-4 py-2 text-sm font-medium">Settings</Link><SignOutButton />
         </div>

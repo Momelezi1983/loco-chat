@@ -120,3 +120,32 @@ export const emailTokens = pgTable(
   },
   (t) => [index("email_tokens_user").on(t.userId)],
 );
+
+export const stores = pgTable(
+  "stores",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    ownerId: uuid("owner_id").notNull().unique()
+      .references(() => users.id, { onDelete: "cascade" }),
+    slug: text("slug").notNull().unique(),
+    name: text("name").notNull(),
+    description: text("description").notNull(),
+    category: text("category").notNull(),
+    status: text("status").notNull().default("active"),
+    province: text("province").notNull(),
+    city: text("city").notNull(),
+    area: text("area"),
+    streetAddress: text("street_address"),
+    showAddress: boolean("show_address").notNull().default(false),
+    phone: text("phone"),
+    email: text("email"),
+    collection: boolean("collection").notNull().default(true),
+    localDelivery: boolean("local_delivery").notNull().default(false),
+    nationwideDelivery: boolean("nationwide_delivery").notNull().default(false),
+    deliveryNotes: text("delivery_notes"),
+    verifiedAt: timestamp("verified_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("stores_status_created").on(t.status, t.createdAt)],
+);
