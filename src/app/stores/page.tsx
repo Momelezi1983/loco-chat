@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { auth } from "@/auth";
 import { db } from "@/db";
-import { profiles, stores } from "@/db/schema";
+import { products, profiles, stores } from "@/db/schema";
 
 export default async function StoresPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const session = await auth();
@@ -32,7 +32,7 @@ export default async function StoresPage({ searchParams }: { searchParams: Promi
       sameCity: sql<boolean>`lower(${stores.city}) = lower(${mine.city ?? ""})`,
     })
     .from(stores)
-    .where(and(eq(stores.status, "active"), q ? or(ilike(stores.name, pattern), ilike(stores.category, pattern)) : undefined))
+    .where(and(eq(stores.status, "active"), q ? or(ilike(stores.name, pattern), ilike(stores.category, pattern), sql`exists (select 1 from ${products} where ${products.storeId} = ${stores.id} and ${products.deletedAt} is null and ${products.name} ilike ${pattern})`) : undefined))
     .orderBy(
       sql`lower(${stores.city}) = lower(${mine.city ?? ""}) desc`,
       sql`${stores.province} = ${mine.province ?? ""} desc`,
@@ -55,7 +55,7 @@ export default async function StoresPage({ searchParams }: { searchParams: Promi
       </Link>
 
       <form className="flex gap-2">
-        <input name="q" defaultValue={q} placeholder="Search stores" maxLength={60} className="flex-1 rounded border p-3" />
+        <input name="q" defaultValue={q} placeholder="Search stores or items" maxLength={60} className="flex-1 rounded border p-3" />
         <button className="rounded border px-4 font-medium">Search</button>
       </form>
 

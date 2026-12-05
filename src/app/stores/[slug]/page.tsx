@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { and, eq, or } from "drizzle-orm";
+import { and, desc, eq, isNull, or } from "drizzle-orm";
 import { auth } from "@/auth";
 import { db } from "@/db";
-import { profiles, stores, users } from "@/db/schema";
+import { products, profiles, stores, users } from "@/db/schema";
+import { formatPrice } from "@/lib/money";
+import { deleteProduct, toggleAvailability } from "./actions";
 
 export default async function StorePage({ params }: { params: Promise<{ slug: string }> }) {
   const session = await auth();
@@ -15,6 +17,7 @@ export default async function StorePage({ params }: { params: Promise<{ slug: st
 
   const [s] = await db
     .select({
+      id: stores.id,
       name: stores.name,
       description: stores.description,
       category: stores.category,
@@ -45,6 +48,20 @@ export default async function StorePage({ params }: { params: Promise<{ slug: st
   if (!s) notFound();
 
   const isOwner = s.ownerId === me;
+
+  const items = await db
+    .select({
+      id: products.id,
+      name: products.name,
+      description: products.description,
+      priceCents: products.priceCents,
+      available: products.available,
+      images: products.images,
+    })
+    .from(products)
+    .where(and(eq(products.storeId, s.id), isNull(products.deletedAt)))
+    .orderBy(desc(products.createdAt))
+    .limit(100);
   const place = [s.area, s.city, s.province].filter(Boolean).join(", ");
   const ways = [s.collection && "Collection in person", s.localDelivery && "Local delivery", s.nationwideDelivery && "Nationwide delivery"].filter(Boolean);
 
@@ -93,7 +110,55 @@ export default async function StorePage({ params }: { params: Promise<{ slug: st
         <p>Chat with the seller before you buy. Do not pay in advance to someone you cannot verify, and be careful with sellers who ask you to move the conversation or the payment outside Loco Chat.</p>
       </section>
 
-      <p className="text-sm text-zinc-500">Items and chat are coming next.</p>
+            <section className="flex flex-col gap-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-semibold">Items ({items.length})</h2>
+          {isOwner && (
+            <Link href={`/stores/${slug}/add-item`} className="rounded bg-black px-4 py-2 text-sm font-medium text-white dark:bg-white dark:text-black">
+              Add item
+            </Link>
+          )}
+        </div>
+        {items.length === 0 && (
+          <p className="rounded border p-4 text-sm">
+            {isOwner ? "Add your first item so customers can see what you sell and what it costs." : "No items listed yet."}
+          </p>
+        )}
+        <ul className="flex flex-col gap-3">
+          {items.map((it) => (
+            <li key={it.id} className="rounded border p-4">
+              <div className="flex items-start justify-between gap-2">
+                <p className="font-semibold">{it.name}</p>
+                <p className="font-semibold">{formatPrice(it.priceCents)}</p>
+              </div>
+              <p className={`text-xs ${it.available ? "text-green-700" : "text-red-600"}`}>
+                {it.available ? "Available" : "Sold out"}
+              </p>
+              {it.description && <p className="mt-1 whitespace-pre-wrap text-sm">{it.description}</p>}
+              {it.images.length > 0 && (
+                <div className="mt-2 flex gap-2 overflow-x-auto">
+                  {it.images.map((src) => (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img key={src} src={src} alt="" loading="lazy" className="h-32 w-32 flex-none rounded object-cover" />
+                  ))}
+                </div>
+              )}
+              {isOwner && (
+                <div className="mt-3 flex gap-4 text-xs">
+                  <form action={toggleAvailability}>
+                    <input type="hidden" name="productId" value={it.id} />
+                    <button className="underline">{it.available ? "Mark sold out" : "Mark available"}</button>
+                  </form>
+                  <form action={deleteProduct}>
+                    <input type="hidden" name="productId" value={it.id} />
+                    <button className="text-red-600 underline">Delete</button>
+                  </form>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
     </main>
   );
 }

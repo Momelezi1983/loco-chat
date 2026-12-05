@@ -25,12 +25,14 @@ export async function deleteAccount(_prev: string | null, formData: FormData): P
   }
 
   try {
+    for (const prefix of [`posts/${me}/`, `stores/${me}/`]) {
     let cursor: string | undefined;
     do {
-      const page = await list({ prefix: `posts/${me}/`, cursor });
+      const page = await list({ prefix, cursor });
       if (page.blobs.length) await del(page.blobs.map((b) => b.url));
       cursor = page.hasMore ? page.cursor : undefined;
     } while (cursor);
+    }
   } catch {
     return "Could not remove your uploaded files. Please try again.";
   }
