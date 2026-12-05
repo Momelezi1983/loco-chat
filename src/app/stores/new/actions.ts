@@ -29,7 +29,7 @@ const schema = z.object({
 });
 
 function slugify(name: string) {
-  const base = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+  const base = name.toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
   return `${base || "store"}-${randomBytes(2).toString("hex")}`;
 }
 

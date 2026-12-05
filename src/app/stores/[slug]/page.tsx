@@ -5,7 +5,8 @@ import { auth } from "@/auth";
 import { db } from "@/db";
 import { products, profiles, stores, users } from "@/db/schema";
 import { formatPrice } from "@/lib/money";
-import { deleteProduct, toggleAvailability } from "./actions";
+import PhotoViewer from "@/components/PhotoViewer";
+import { deleteProduct, setStoreVisibility, toggleAvailability } from "./actions";
 
 export default async function StorePage({ params }: { params: Promise<{ slug: string }> }) {
   const session = await auth();
@@ -76,7 +77,19 @@ export default async function StorePage({ params }: { params: Promise<{ slug: st
         </h1>
         <p className="text-sm text-zinc-500">{s.category}</p>
         <p className="mt-2 whitespace-pre-wrap text-sm">{s.description}</p>
-        {isOwner && <p className="mt-2 text-xs text-zinc-500">This is your store. Status: {s.status}.</p>}
+        {isOwner && (
+          <div className="mt-2 flex items-center gap-3 text-xs text-zinc-500">
+            <span>
+              This is your store. Status: {s.status === "active" ? "visible to everyone" : s.status === "draft" ? "hidden" : s.status}.
+            </span>
+            {(s.status === "active" || s.status === "draft") && (
+              <form action={setStoreVisibility}>
+                <input type="hidden" name="slug" value={slug} />
+                <button className="underline">{s.status === "active" ? "Hide store" : "Show store"}</button>
+              </form>
+            )}
+          </div>
+        )}
       </section>
 
       <section className="rounded border p-4 text-sm">
@@ -128,21 +141,14 @@ export default async function StorePage({ params }: { params: Promise<{ slug: st
           {items.map((it) => (
             <li key={it.id} className="rounded border p-4">
               <div className="flex items-start justify-between gap-2">
-                <p className="font-semibold">{it.name}</p>
+                <Link href={`/stores/${slug}/item/${it.id}`} className="font-semibold underline">{it.name}</Link>
                 <p className="font-semibold">{formatPrice(it.priceCents)}</p>
               </div>
               <p className={`text-xs ${it.available ? "text-green-700" : "text-red-600"}`}>
                 {it.available ? "Available" : "Sold out"}
               </p>
               {it.description && <p className="mt-1 whitespace-pre-wrap text-sm">{it.description}</p>}
-              {it.images.length > 0 && (
-                <div className="mt-2 flex gap-2 overflow-x-auto">
-                  {it.images.map((src) => (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img key={src} src={src} alt="" loading="lazy" className="h-32 w-32 flex-none rounded object-cover" />
-                  ))}
-                </div>
-              )}
+              <PhotoViewer images={it.images} alt={it.name} />
               {isOwner && (
                 <div className="mt-3 flex gap-4 text-xs">
                   <form action={toggleAvailability}>
